@@ -15,28 +15,29 @@ class SuscriptorArticulaciones(Node):
  
     def __init__(self):
         super().__init__(NOMBRE_NODO)
-        self.listaArticulaciones = []
+        self.lista_articulaciones = []
         self.create_subscription(JointState, TOPIC_ARTICULACIONES, self._callback, TAMAÑO_COLA)
         self.get_logger().info(f"Escuchando en {TOPIC_ARTICULACIONES}...")
- 
-    def _callback(self, mensaje: JointState):
-        sello = mensaje.header.stamp
-        return sello.sec + sello.nanosec/NANOSEGUNDOS_POR_SEGUNDO
 
-        muestraArticulacion = {
-            "tiempo": self._obtener_tiempo(mensaje),
+
+    def _callback(self, mensaje: JointState) -> None:
+        sello = mensaje.header.stamp
+        tiempo = sello.sec + sello.nanosec / NANOSEGUNDOS_POR_SEGUNDO
+
+        muestra_articulacion = {
+            "tiempo": tiempo,
             "posiciones": dict(zip(mensaje.name, mensaje.position)),
             "velocidades": dict(zip(mensaje.name, mensaje.velocity)),
         }
-        self.listaArticulaciones.append(muestraArticulacion)
+        
+        self.lista_articulaciones.append(muestra_articulacion)
 
-        tiempo_relativo = muestraArticulacion["tiempo"] - self.listaArticulaciones[0]["tiempo"]
+        tiempo_relativo = muestra_articulacion["tiempo"] - self.lista_articulaciones[0]["tiempo"]
         posiciones_redondeadas = {
-            nombre: round(valor, DECIMALES_LOG) for nombre, valor in muestraArticulacion["posiciones"].items()
+            nombre: round(valor, DECIMALES_LOG) for nombre, valor in muestra_articulacion["posiciones"].items()
         }
-
         self.get_logger().info(
-            f"t={tiempo_relativo:.3f}s // posiciones: {posiciones_redondeadas}",
+            f"t={tiempo_relativo:.{DECIMALES_LOG}f}s // posiciones: {posiciones_redondeadas}",
             throttle_duration_sec=PERIODO_LOG_S,
         )
   
@@ -48,7 +49,7 @@ if __name__ == '__main__':
         rclpy.spin(nodo)
     except KeyboardInterrupt:
         pass
-    nodo.get_logger().info(f"Muestras recogidas: {len(nodo.listaArticulaciones)}")
+    nodo.get_logger().info(f"Muestras recogidas: {len(nodo.lista_articulaciones)}")
     nodo.destroy_node()
     rclpy.try_shutdown()
  
