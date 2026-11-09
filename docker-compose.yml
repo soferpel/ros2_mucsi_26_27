@@ -14,6 +14,7 @@ services:
     pids_limit: 4096
     volumes:
       - ./ros_workspace:/home/laboratorio/ros_workspace
+      - ./ejemplos:/home/laboratorio/ejemplos:ro
     ports:
       - 6081:6081
       - 5901:5901
@@ -41,6 +42,7 @@ services:
       - local_gpu
     volumes:
       - ./ros_workspace:/home/laboratorio/ros_workspace
+      - ./ejemplos:/home/laboratorio/ejemplos:ro
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${XAUTHORITY:-0}:/root/.Xauthority
       - /dev:/dev
@@ -70,6 +72,7 @@ services:
       - local
     volumes:
       - ./ros_workspace:/home/laboratorio/ros_workspace
+      - ./ejemplos:/home/laboratorio/ejemplos:ro
       - /tmp/.X11-unix:/tmp/.X11-unix
       - ${XAUTHORITY:-0}:/root/.Xauthority
       - /dev:/dev

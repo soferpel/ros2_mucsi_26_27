@@ -7,7 +7,7 @@ from math import pi
 
 import rclpy
 
-from control_robot import ControlRobot
+from ejemplos.control_robot import ControlRobot
 
 
 POSICIONES_JOINT_TRAYECTORIA_01 = [pi / 6, -pi / 3, -2 * pi / 3, -pi / 2, pi / 2, 0.0,]
@@ -78,4 +78,3 @@ def main(args: list[str] | None = None) -> None:
 
 if __name__ == "__main__":
     main()
-
