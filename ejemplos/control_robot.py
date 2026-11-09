@@ -1,7 +1,6 @@
 #!/usr/bin/python3
 
 import copy
-import json
 import threading
 import time
 from math import pi
@@ -25,10 +24,8 @@ from moveit_msgs.srv import ApplyPlanningScene, GetCartesianPath
 from rclpy.action import ActionClient
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import JointState
 from shape_msgs.msg import SolidPrimitive
-from std_msgs.msg import String
 from tf2_ros import Buffer, TransformListener
 
 SISTEMA_REFERENCIA = "world"  # En ROS 2 el sistema de referencia raíz del robot es "world"
@@ -37,7 +34,6 @@ EFECTOR_FINAL = "wrist_3_link"
 ARTICULACIONES = ["shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
                   "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"]
 FACTOR_ESCALA = 0.1  # Velocidad y aceleración máximas (fracción de las máximas del robot)
-TOPIC_ESTADO_TRAYECTORIA = "/practica1/trajectory_status"
 
 
 class ControlRobot(Node):
@@ -57,11 +53,6 @@ class ControlRobot(Node):
             self.articulaciones = list(ARTICULACIONES)
             accion_pinza = "rg2_action_server"
         self.__estado_articulaciones = {}
-        self.__publisher_estado_trayectoria = self.create_publisher(
-            String,
-            TOPIC_ESTADO_TRAYECTORIA,
-            QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL),
-        )
 
         self.create_subscription(JointState, "/joint_states", self.__cb_joint_states, 10)
         self.tf_buffer = Buffer()
@@ -76,11 +67,7 @@ class ControlRobot(Node):
         # Se atienden los callbacks (joint_states, tf, ...) en un hilo aparte
         self.ejecutor = MultiThreadedExecutor()
         self.ejecutor.add_node(self)
-        self.__hilo_ejecutor = threading.Thread(
-            target=self.ejecutor.spin,
-            daemon=True,
-        )
-        self.__hilo_ejecutor.start()
+        threading.Thread(target=self.ejecutor.spin, daemon=True).start()
 
         self.get_logger().info("Esperando a MoveIt (move_group)...")
         self.move_group_client.wait_for_server()
@@ -237,38 +224,6 @@ class ControlRobot(Node):
         result = self.__esperar(goal_handle.get_result_async()).result
         return result.reached_goal
 
-    def publicar_estado_trayectoria(
-        self,
-        run_id: str,
-        trayectoria: str,
-        tipo_movimiento: str,
-        ejecutando: bool,
-    ) -> None:
-        """Publica el estado JSON que consume nodoSuscriptor."""
-        mensaje = String()
-        mensaje.data = json.dumps(
-            {
-                "active": ejecutando,
-                "run_id": run_id,
-                "trajectory_id": trayectoria,
-                "motion_type": tipo_movimiento,
-            }
-        )
-        self.__publisher_estado_trayectoria.publish(mensaje)
-
-        self.get_logger().info(
-            f"Run: {run_id} | "
-            f"Trayectoria: {trayectoria} | "
-            f"Movimiento: {tipo_movimiento} | "
-            f"Ejecutando: {ejecutando}"
-        )
-
-    def cerrar(self) -> None:
-        """Cierra el executor y destruye el nodo."""
-        self.ejecutor.shutdown()
-        self.__hilo_ejecutor.join()
-        self.destroy_node()
-
 
 if __name__ == '__main__':
     rclpy.init()
@@ -309,5 +264,6 @@ if __name__ == '__main__':
 
     control.mover_trayectoria(poses)
 
-    control.cerrar()
+    control.ejecutor.shutdown()
+    control.destroy_node()
     rclpy.shutdown()
