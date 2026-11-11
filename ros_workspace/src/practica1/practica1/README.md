@@ -13,5 +13,11 @@ source /home/laboratorio/ros_workspace/install/setup.bash
 7. Poner
 ros2 launch launcher_robots_lab_robotica sim_203.launch.py
 
-8. Se abre el robot. 
-9. Para ejecutar otro nodo, en paralelo abrir otra terminal y ejecutar el .py necesario
+8.Escribir en la terminal 
+cd ~/ros_workspace/src/practica1
+
+9.Poner este comando para que le bien la carpeta de ejemplos:
+export PYTHONPATH=$PYTHONPATH:$(pwd)
+
+10. Se abre el robot. 
+11. Para ejecutar otro nodo, en paralelo abrir otra terminal y ejecutar el .py necesario
