@@ -1,5 +1,5 @@
 float64 time_s
 string[] joint_names
-float64[] position
-float64[] velocity
-float64[] acceleration
+float64[] posicion
+float64[] velocidad
+float64[] aceleracion
