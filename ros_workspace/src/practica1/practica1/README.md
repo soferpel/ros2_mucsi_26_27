@@ -5,7 +5,10 @@ Vale, para la practica:
 3. Ejecutar localhost:6081 e iniciar sesion en laboratorio
 4. Abrir VSCode, en la barra de la izq (extensiones) ir a contenedores y en el contenedor click derecho y "Attach to VisualStudio bla bla bla"
 5. Cerrar el VSCode anterior
-6. Abrir terminales (4 en total):
+6. Abrir una terminal y poner
+    colcon build
+
+7. Abrir terminales (4 en total):
     1. Terminal labo:
 
     cd ~/ros_workspace
