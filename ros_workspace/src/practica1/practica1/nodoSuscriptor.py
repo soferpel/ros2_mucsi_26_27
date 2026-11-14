@@ -32,15 +32,13 @@ ARTICULACIONES_ROBOT = (
 UMBRAL_MOVIMIENTO_RAD = 0.001
 UMBRAL_VELOCIDAD_RAD_S = 0.01
 CAMPO_CSV = (
-    "run_id",
-    "trajectory_id",
-    "motion_type",
-    "stamp_sec",
-    "stamp_nanosec",
+    "run",
+    "trayectoria",
+    "time_s",
     "joint_name",
-    "position_rad",
-    "velocity_rad_s",
-    "acceleration_rad_s2",
+    "posicion",
+    "velocidad",
+    "aceleracion",
 )
 
 
@@ -306,17 +304,16 @@ class SuscriptorArticulaciones(Node):
         for nombre in ARTICULACIONES_ROBOT:
             self._escritor_csv.writerow(
                 {
-                    "run_id": self._run_id,
-                    "trajectory_id": self._trajectory_id,
-                    "motion_type": self._motion_type,
-                    "stamp_sec": sello_sec,
-                    "stamp_nanosec": sello_nanosec,
+                    "run": self._run_id,
+                    "trayectoria": self._trajectory_id,
+                    "time_s": muestra_articulacion["tiempo"],
                     "joint_name": nombre,
-                    "position_rad": posiciones[nombre],
-                    "velocity_rad_s": velocidades[nombre],
-                    "acceleration_rad_s2": aceleraciones[nombre],
+                    "posicion": posiciones[nombre],
+                    "velocidad": velocidades[nombre],
+                    "aceleracion": aceleraciones[nombre],
                 }
             )
+
         self._archivo_csv.flush()
         self._filas_guardadas += len(ARTICULACIONES_ROBOT)
 

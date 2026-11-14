@@ -30,6 +30,6 @@ Vale, para la practica:
     source install/setup.bash
     cd ~/ros_workspace/src/practica1
     export PYTHONPATH=$PYTHONPATH:$(pwd)
-    python3 src/practica1/practica1/trayectoria0X.py
+    python src/practica1/practica1/trayectoria0X.py
 
 
