@@ -10,11 +10,13 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
+from practica1_interfaces.msg import JointKinematics   # <- nuevo import
 
 
 NOMBRE_NODO: str = "suscriptor_articulaciones"
 TOPIC_ARTICULACIONES: str = "/joint_states"
 TOPIC_ESTADO_TRAYECTORIA = "/practica1/trajectory_status"
+TOPIC_CINEMATICA: str = "/practica1/joint_kinematics"   # <- nueva constante
 TAMAÑO_COLA: int = 10
 PERIODO_LOG_S: float = 1.0
 NANOSEGUNDOS_POR_SEGUNDO: float = 1e9
@@ -49,6 +51,11 @@ class SuscriptorArticulaciones(Node):
         ruta_predeterminada = (
             Path.home() / "ros_workspace" / "data" / "joint_states.csv"
         )
+
+        self._publicador_cinematica = self.create_publisher(
+            JointKinematics, TOPIC_CINEMATICA, TAMAÑO_COLA
+        )
+
         self.declare_parameter("output_csv", str(ruta_predeterminada))
         self._ruta_csv = Path(str(self.get_parameter("output_csv").value))
         self._ruta_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -294,6 +301,8 @@ class SuscriptorArticulaciones(Node):
         }
         self.lista_articulaciones.append(muestra_articulacion)
 
+        self._publicar_cinematica(muestra_articulacion["tiempo"], posiciones, velocidades, aceleraciones)
+
         for nombre in ARTICULACIONES_ROBOT:
             self._escritor_csv.writerow(
                 {
@@ -329,6 +338,29 @@ class SuscriptorArticulaciones(Node):
             self._estado_anterior[nombre] = (posicion, velocidades[nombre])
         self._ultimo_tiempo_ns = tiempo_ns
 
+
+    def _publicar_cinematica(
+        self,
+        tiempo_s: float,
+        posiciones: dict[str, float],
+        velocidades: dict[str, float | None],
+        aceleraciones: dict[str, float | None],
+    ) -> None:
+        """Publica posición, velocidad y aceleración en un único mensaje."""
+        mensaje = JointKinematics()
+        mensaje.time_s = tiempo_s
+        mensaje.joint_names = list(ARTICULACIONES_ROBOT)
+        mensaje.position = [posiciones[n] for n in ARTICULACIONES_ROBOT]
+        mensaje.velocity = [
+            math.nan if velocidades[n] is None else velocidades[n]
+            for n in ARTICULACIONES_ROBOT
+        ]
+        mensaje.acceleration = [
+            math.nan if aceleraciones[n] is None else aceleraciones[n]
+            for n in ARTICULACIONES_ROBOT
+        ]
+        self._publicador_cinematica.publish(mensaje)
+    
     def destroy_node(self) -> bool:
         """Cierra el archivo de salida y destruye el nodo."""
         if not self._archivo_csv.closed:

@@ -5,19 +5,31 @@ Vale, para la practica:
 3. Ejecutar localhost:6081 e iniciar sesion en laboratorio
 4. Abrir VSCode, en la barra de la izq (extensiones) ir a contenedores y en el contenedor click derecho y "Attach to VisualStudio bla bla bla"
 5. Cerrar el VSCode anterior
-6. Abrir terminal y poner 
-source /home/laboratorio/ros_workspace/install/setup.bash
+6. Abrir terminales (4 en total):
+    1. Terminal labo:
 
-(sino ir al readme del repo del profe y mirar pto 5)
+    cd ~/ros_workspace
+    source install/setup.bash
+    ros2 launch launcher_robots_lab_robotica sim_203.launch.py
 
-7. Poner
-ros2 launch launcher_robots_lab_robotica sim_203.launch.py
+    2. Terminal nodo_suscriptor
 
-8.Escribir en la terminal 
-cd ~/ros_workspace/src/practica1
+    cd ~/ros_workspace
+    source install/setup.bash
+    python src/practica1/practica1/nodoSuscriptor.py
 
-9.Poner este comando para que le bien la carpeta de ejemplos:
-export PYTHONPATH=$PYTHONPATH:$(pwd)
+    3. Terminal mensajes:
 
-10. Se abre el robot. 
-11. Para ejecutar otro nodo, en paralelo abrir otra terminal y ejecutar el .py necesario
+    cd ~/ros_workspace
+    source install/setup.bash
+    ros2 topic echo /practica1/joint_kinematics
+
+    4. Terminal trayectorias:
+
+    cd ~/ros_workspace
+    source install/setup.bash
+    cd ~/ros_workspace/src/practica1
+    export PYTHONPATH=$PYTHONPATH:$(pwd)
+    python3 src/practica1/practica1/trayectoria0X.py
+
+
