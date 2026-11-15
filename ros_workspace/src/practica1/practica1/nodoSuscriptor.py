@@ -347,12 +347,12 @@ class SuscriptorArticulaciones(Node):
         mensaje = JointKinematics()
         mensaje.time_s = tiempo_s
         mensaje.joint_names = list(ARTICULACIONES_ROBOT)
-        mensaje.position = [posiciones[n] for n in ARTICULACIONES_ROBOT]
-        mensaje.velocity = [
+        mensaje.posicion = [posiciones[n] for n in ARTICULACIONES_ROBOT]
+        mensaje.velocidad = [
             math.nan if velocidades[n] is None else velocidades[n]
             for n in ARTICULACIONES_ROBOT
         ]
-        mensaje.acceleration = [
+        mensaje.aceleracion = [
             math.nan if aceleraciones[n] is None else aceleraciones[n]
             for n in ARTICULACIONES_ROBOT
         ]
