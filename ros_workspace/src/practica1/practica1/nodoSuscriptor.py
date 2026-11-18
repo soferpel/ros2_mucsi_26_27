@@ -52,7 +52,7 @@ class SuscriptorArticulaciones(Node):
         # valores de las articulaciones (posiciones, velocidades y aceleraciones)
         self.lista_articulaciones: list[dict[str, object]] = []
         ruta_predeterminada = (
-            Path.home() / "ros_workspace" / "data" / "joint_states.csv"
+            Path.home() / "ros_workspace" / "src" / "practica1" /  "data" / "joint_states.csv"
         )
 
         self._publicador_cinematica = self.create_publisher(
