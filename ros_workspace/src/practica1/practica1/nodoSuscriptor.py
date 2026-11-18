@@ -18,9 +18,9 @@ TOPIC_ARTICULACIONES: str = "/joint_states"
 TOPIC_ESTADO_TRAYECTORIA = "/practica1/trajectory_status"
 TOPIC_CINEMATICA: str = "/practica1/joint_kinematics"   # <- nueva constante
 TAMAÑO_COLA: int = 10
-PERIODO_LOG_S: float = 1.0
-NANOSEGUNDOS_POR_SEGUNDO: float = 1e9
-DECIMALES_LOG = 3
+PERIODO_LOG_S: float = 1.0  # Cada cuántos segundos se muestra una lectura por pantalla
+NANOSEGUNDOS_POR_SEGUNDO: int = 1_000_000_000
+DECIMALES_LOG: int = 3  # Decimales que se muestran por pantalla
 ARTICULACIONES_ROBOT = (
     "shoulder_pan_joint",
     "shoulder_lift_joint",
@@ -43,9 +43,14 @@ CAMPO_CSV = (
 
 
 class SuscriptorArticulaciones(Node):
-    def __init__(self):
+    """Suscriptor que lee el estado de las articulaciones del robot y guarda sus muestras."""
+
+    def __init__(self) -> None:
+        """Crea la suscripción a /joint_states y prepara el resto del nodo."""
         super().__init__(NOMBRE_NODO)
-        self.lista_articulaciones = []
+        # Muestras guardadas: cada una es un diccionario con el tiempo y los
+        # valores de las articulaciones (posiciones, velocidades y aceleraciones)
+        self.lista_articulaciones: list[dict[str, object]] = []
         ruta_predeterminada = (
             Path.home() / "ros_workspace" / "data" / "joint_states.csv"
         )
@@ -83,6 +88,7 @@ class SuscriptorArticulaciones(Node):
         self._motion_type = "sin_identificar"
         self._filas_guardadas = 0
 
+        # Con cada mensaje que llega a /joint_states se ejecuta self._callback
         self.create_subscription(
             JointState,
             TOPIC_ARTICULACIONES,
@@ -160,6 +166,15 @@ class SuscriptorArticulaciones(Node):
         self._trayectoria_activa = True
 
     def _callback(self, mensaje: JointState) -> None:
+        """Se ejecuta con cada mensaje de /joint_states.
+
+        Solo procesa el mensaje si hay una trayectoria activa. Calcula el
+        tiempo, las posiciones, las velocidades y las aceleraciones, y guarda
+        la muestra cuando el robot se está moviendo.
+
+        Args:
+            mensaje: Nombres, posiciones y velocidades de las articulaciones.
+        """
         if not self._trayectoria_activa:
             return
         if len(mensaje.name) != len(mensaje.position):
@@ -168,8 +183,11 @@ class SuscriptorArticulaciones(Node):
             )
             return
 
+        # El sello de tiempo viene partido en segundos y nanosegundos: se juntan
+        # en un solo número entero (nanosegundos) para no perder precisión
         sello = mensaje.header.stamp
-        tiempo_ns = sello.sec * 1_000_000_000 + sello.nanosec
+        tiempo_ns = sello.sec * NANOSEGUNDOS_POR_SEGUNDO + sello.nanosec
+        # Si el mensaje no trae sello de tiempo, se usa el reloj del nodo
         if tiempo_ns == 0:
             tiempo_ns = self.get_clock().now().nanoseconds
         if (
@@ -288,6 +306,9 @@ class SuscriptorArticulaciones(Node):
             return
 
         sello_sec, sello_nanosec = divmod(tiempo_ns, 1_000_000_000)
+        # Cada muestra guarda los valores por nombre de articulación (no por
+        # posición en la lista) porque el orden de los nombres en el mensaje
+        # no está garantizado
         muestra_articulacion = {
             "tiempo": tiempo_ns / NANOSEGUNDOS_POR_SEGUNDO,
             "run_id": self._run_id,
@@ -317,6 +338,8 @@ class SuscriptorArticulaciones(Node):
         self._archivo_csv.flush()
         self._filas_guardadas += len(ARTICULACIONES_ROBOT)
 
+        # Tiempo relativo a la primera muestra y valores redondeados solo para
+        # que el log sea legible; los datos guardados mantienen toda la precisión
         tiempo_relativo = (
             muestra_articulacion["tiempo"]
             - self.lista_articulaciones[0]["tiempo"]
@@ -370,7 +393,8 @@ class SuscriptorArticulaciones(Node):
         return super().destroy_node()
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Arranca el nodo y lo mantiene escuchando hasta pulsar Ctrl+C."""
     rclpy.init()
     nodo = SuscriptorArticulaciones()
     try:
@@ -384,3 +408,7 @@ if __name__ == "__main__":
         nodo.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()
