@@ -53,4 +53,4 @@ CATKIN_IGNORE
 # Generated ROS 2 workspace artifacts
 /ros_workspace/install/
 /ros_workspace/log/
-/ros_workspace/data/
+/ros_workspace/src/practica1/data/
