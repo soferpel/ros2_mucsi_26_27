@@ -7,6 +7,11 @@ services:
       context: .
       dockerfile: dockerfiles/Dockerfile_novnc
     shm_size: 2gb
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+    group_add:
+      - video
     # Límites para que un consumo excesivo no bloquee el equipo anfitrión
     mem_limit: ${LAB_MEM:-8g}
     memswap_limit: ${LAB_MEM:-8g}
