@@ -3,25 +3,27 @@ import csv
 import json
 import math
 from pathlib import Path
-from typing import TextIO
+from typing import TextIO, TypedDict
 
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from sensor_msgs.msg import JointState
 from std_msgs.msg import String
-from practica1_interfaces.msg import JointKinematics   # <- nuevo import
+from practica1_interfaces.msg import JointKinematics
 
 
 NOMBRE_NODO: str = "suscriptor_articulaciones"
 TOPIC_ARTICULACIONES: str = "/joint_states"
-TOPIC_ESTADO_TRAYECTORIA = "/practica1/trajectory_status"
-TOPIC_CINEMATICA: str = "/practica1/joint_kinematics"   # <- nueva constante
+TOPIC_ESTADO_TRAYECTORIA: str = "/practica1/trajectory_status"
+TOPIC_CINEMATICA: str = "/practica1/joint_kinematics"
 TAMAÑO_COLA: int = 10
+PROFUNDIDAD_COLA_ESTADO: int = 1
 PERIODO_LOG_S: float = 1.0  # Cada cuántos segundos se muestra una lectura por pantalla
 NANOSEGUNDOS_POR_SEGUNDO: int = 1_000_000_000
 DECIMALES_LOG: int = 3  # Decimales que se muestran por pantalla
-ARTICULACIONES_ROBOT = (
+IDENTIFICADOR_SIN_IDENTIFICAR: str = "sin_identificar"
+ARTICULACIONES_ROBOT: tuple[str, ...] = (
     "shoulder_pan_joint",
     "shoulder_lift_joint",
     "elbow_joint",
@@ -29,9 +31,9 @@ ARTICULACIONES_ROBOT = (
     "wrist_2_joint",
     "wrist_3_joint",
 )
-UMBRAL_MOVIMIENTO_RAD = 0.001
-UMBRAL_VELOCIDAD_RAD_S = 0.01
-CAMPO_CSV = (
+UMBRAL_MOVIMIENTO_RAD: float = 0.001
+UMBRAL_VELOCIDAD_RAD_S: float = 0.01
+CAMPO_CSV: tuple[str, ...] = (
     "run",
     "trayectoria",
     "time_s",
@@ -42,17 +44,34 @@ CAMPO_CSV = (
 )
 
 
+class MuestraArticulacion(TypedDict):
+    """Estructura de una muestra de cinemática almacenada por el nodo."""
+
+    tiempo: float
+    run_id: str
+    trajectory_id: str
+    motion_type: str
+    posiciones: dict[str, float]
+    velocidades: dict[str, float | None]
+    aceleraciones: dict[str, float | None]
+
+
 class SuscriptorArticulaciones(Node):
-    """Suscriptor que lee el estado de las articulaciones del robot y guarda sus muestras."""
+    """Lee el estado de las articulaciones y guarda sus muestras."""
 
     def __init__(self) -> None:
         """Crea la suscripción a /joint_states y prepara el resto del nodo."""
         super().__init__(NOMBRE_NODO)
         # Muestras guardadas: cada una es un diccionario con el tiempo y los
         # valores de las articulaciones (posiciones, velocidades y aceleraciones)
-        self.lista_articulaciones: list[dict[str, object]] = []
-        ruta_predeterminada = (
-            Path.home() / "ros_workspace" / "src" / "practica1" /  "data" / "joint_states.csv"
+        self.lista_articulaciones: list[MuestraArticulacion] = []
+        ruta_predeterminada: Path = (
+            Path.home()
+            / "ros_workspace"
+            / "src"
+            / "practica1"
+            / "data"
+            / "joint_states.csv"
         )
 
         self._publicador_cinematica = self.create_publisher(
@@ -62,7 +81,7 @@ class SuscriptorArticulaciones(Node):
         self.declare_parameter("output_csv", str(ruta_predeterminada))
         self._ruta_csv = Path(str(self.get_parameter("output_csv").value))
         self._ruta_csv.parent.mkdir(parents=True, exist_ok=True)
-        archivo_nuevo = (
+        archivo_nuevo: bool = (
             not self._ruta_csv.exists()
             or self._ruta_csv.stat().st_size == 0
         )
@@ -81,12 +100,12 @@ class SuscriptorArticulaciones(Node):
 
         self._estado_anterior: dict[str, tuple[float, float | None]] = {}
         self._ultimo_tiempo_ns: int | None = None
-        self._en_movimiento = False
-        self._trayectoria_activa = False
-        self._run_id = ""
-        self._trajectory_id = "sin_identificar"
-        self._motion_type = "sin_identificar"
-        self._filas_guardadas = 0
+        self._en_movimiento: bool = False
+        self._trayectoria_activa: bool = False
+        self._run_id: str = ""
+        self._trajectory_id: str = IDENTIFICADOR_SIN_IDENTIFICAR
+        self._motion_type: str = IDENTIFICADOR_SIN_IDENTIFICAR
+        self._filas_guardadas: int = 0
 
         # Con cada mensaje que llega a /joint_states se ejecuta self._callback
         self.create_subscription(
@@ -100,7 +119,7 @@ class SuscriptorArticulaciones(Node):
             TOPIC_ESTADO_TRAYECTORIA,
             self._procesar_estado_trayectoria,
             QoSProfile(
-                depth=1,
+                depth=PROFUNDIDAD_COLA_ESTADO,
                 durability=DurabilityPolicy.TRANSIENT_LOCAL,
             ),
         )
@@ -133,8 +152,8 @@ class SuscriptorArticulaciones(Node):
         if not estado["active"]:
             self._trayectoria_activa = False
             self._run_id = ""
-            self._trajectory_id = "sin_identificar"
-            self._motion_type = "sin_identificar"
+            self._trajectory_id = IDENTIFICADOR_SIN_IDENTIFICAR
+            self._motion_type = IDENTIFICADOR_SIN_IDENTIFICAR
             self._reiniciar_referencia_temporal()
             return
 
@@ -199,7 +218,7 @@ class SuscriptorArticulaciones(Node):
             )
             return
 
-        indices = {
+        indices: dict[str, int] = {
             nombre: indice
             for indice, nombre in enumerate(mensaje.name)
             if nombre in ARTICULACIONES_ROBOT
@@ -211,7 +230,7 @@ class SuscriptorArticulaciones(Node):
                 )
             return
 
-        posiciones = {
+        posiciones: dict[str, float] = {
             nombre: float(mensaje.position[indice])
             for nombre, indice in indices.items()
         }
@@ -221,16 +240,16 @@ class SuscriptorArticulaciones(Node):
             )
             return
 
-        delta_t = None
+        delta_t: float | None = None
         if self._ultimo_tiempo_ns is not None:
             delta_t = (
                 tiempo_ns - self._ultimo_tiempo_ns
             ) / NANOSEGUNDOS_POR_SEGUNDO
 
-        velocidades_publicadas_validas = (
+        velocidades_publicadas_validas: bool = (
             len(mensaje.velocity) == len(mensaje.name)
         )
-        velocidad_no_finita = False
+        velocidad_no_finita: bool = False
         velocidades: dict[str, float | None] = {}
         if velocidades_publicadas_validas:
             for nombre, indice in indices.items():
@@ -284,7 +303,9 @@ class SuscriptorArticulaciones(Node):
             and abs(velocidad) >= UMBRAL_VELOCIDAD_RAD_S
             for velocidad in velocidades.values()
         )
-        en_movimiento = movimiento_por_posicion or movimiento_por_velocidad
+        en_movimiento: bool = (
+            movimiento_por_posicion or movimiento_por_velocidad
+        )
 
         if en_movimiento and not self._en_movimiento:
             self.get_logger().info(
@@ -305,11 +326,10 @@ class SuscriptorArticulaciones(Node):
             self._ultimo_tiempo_ns = tiempo_ns
             return
 
-        sello_sec, sello_nanosec = divmod(tiempo_ns, 1_000_000_000)
         # Cada muestra guarda los valores por nombre de articulación (no por
         # posición en la lista) porque el orden de los nombres en el mensaje
         # no está garantizado
-        muestra_articulacion = {
+        muestra_articulacion: MuestraArticulacion = {
             "tiempo": tiempo_ns / NANOSEGUNDOS_POR_SEGUNDO,
             "run_id": self._run_id,
             "trajectory_id": self._trajectory_id,
@@ -320,7 +340,12 @@ class SuscriptorArticulaciones(Node):
         }
         self.lista_articulaciones.append(muestra_articulacion)
 
-        self._publicar_cinematica(muestra_articulacion["tiempo"], posiciones, velocidades, aceleraciones)
+        self._publicar_cinematica(
+            muestra_articulacion["tiempo"],
+            posiciones,
+            velocidades,
+            aceleraciones,
+        )
 
         for nombre in ARTICULACIONES_ROBOT:
             self._escritor_csv.writerow(
@@ -340,11 +365,11 @@ class SuscriptorArticulaciones(Node):
 
         # Tiempo relativo a la primera muestra y valores redondeados solo para
         # que el log sea legible; los datos guardados mantienen toda la precisión
-        tiempo_relativo = (
+        tiempo_relativo: float = (
             muestra_articulacion["tiempo"]
             - self.lista_articulaciones[0]["tiempo"]
         )
-        posiciones_redondeadas = {
+        posiciones_redondeadas: dict[str, float] = {
             nombre: round(valor, DECIMALES_LOG)
             for nombre, valor in posiciones.items()
         }
@@ -366,7 +391,14 @@ class SuscriptorArticulaciones(Node):
         velocidades: dict[str, float | None],
         aceleraciones: dict[str, float | None],
     ) -> None:
-        """Publica posición, velocidad y aceleración en un único mensaje."""
+        """Publica posición, velocidad y aceleración en un mensaje.
+
+        Args:
+            tiempo_s: Instante de la muestra, expresado en segundos.
+            posiciones: Posición actual de cada articulación.
+            velocidades: Velocidad actual, o ``None`` si aún no se conoce.
+            aceleraciones: Aceleración actual, o ``None`` si aún no se conoce.
+        """
         mensaje = JointKinematics()
         mensaje.time_s = tiempo_s
         mensaje.joint_names = list(ARTICULACIONES_ROBOT)
@@ -380,7 +412,7 @@ class SuscriptorArticulaciones(Node):
             for n in ARTICULACIONES_ROBOT
         ]
         self._publicador_cinematica.publish(mensaje)
-    
+
     def destroy_node(self) -> bool:
         """Cierra el archivo de salida y destruye el nodo."""
         if not self._archivo_csv.closed:
