@@ -21,7 +21,8 @@ ros_workspace/src/
     └── msg/JointKinematics.msg        # Mensaje personalizado
 ```
 
-Los datos generados se guardan en `ros_workspace/data/joint_states.csv`.
+Por defecto, los datos generados se guardan en
+`~/ros_workspace/src/practica1/data/joint_states.csv`.
 
 ## 2. Cómo ejecutarlo
 
@@ -71,7 +72,7 @@ Al parar el suscriptor (`Ctrl+C`) se muestra cuántas muestras/filas se han guar
 |---|---|
 | Suscriptor en tiempo real al estado de las articulaciones | `SuscriptorArticulaciones` en `nodoSuscriptor.py`, suscrito a `/joint_states` |
 | Hasta 3 trayectorias con movimientos **Joint, Lineal y Circular** | `trayectoria01.py` (Joint), `trayectoria02.py` (Joint + Lineal en L), `trayectoria03.py` (Joint + Lineal + Circular de 36 puntos, r = 2 cm) |
-| Posición, velocidad y aceleración con marca de tiempo, **separadas por trayectoria** | Cada fila del CSV lleva `run`, `trayectoria` y `time_s` |
+| Posición, velocidad y aceleración con marca de tiempo, **separadas por trayectoria** | Las muestras no se dividen en archivos: cada fila lleva `run`, `trayectoria` y `time_s` |
 
 **Cómo se calculan los datos:**
 
@@ -90,6 +91,20 @@ run,trayectoria,time_s,joint_name,posicion,velocidad,aceleracion
 - `run`: identificador único (UUID) de cada ejecución de un script de trayectoria.
 - `trayectoria`: `trayectoria_01`, `trayectoria_02`, `trayectoria_03` o `volver_posicion_inicial`.
 - Unidades: s, rad, rad/s, rad/s².
+
+Las muestras no se almacenan en archivos distintos para cada trayectoria.
+Todas las ejecuciones se guardan en el mismo CSV y se distinguen mediante
+las columnas `run` y `trayectoria`:
+
+- `trayectoria` identifica el recorrido ejecutado (`trayectoria_01`,
+  `trayectoria_02` o `trayectoria_03`).
+- `run` identifica una ejecución concreta mediante un UUID. Así, dos veces que
+  se ejecute la misma trayectoria tienen valores de `run` diferentes.
+
+Por ejemplo, las filas de una ejecución quedan asociadas a un mismo par
+`run + trayectoria`. Esto permite filtrar los datos de una trayectoria concreta
+o separar varias ejecuciones de la misma trayectoria sin mezclar sus marcas de
+tiempo ni sus referencias cinemáticas.
 
 ## 4. Retos opcionales
 
