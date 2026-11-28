@@ -54,3 +54,4 @@ CATKIN_IGNORE
 /ros_workspace/install/
 /ros_workspace/log/
 /ros_workspace/src/practica1/data/
+dockerfiles/Dockerfile_novnc
