@@ -55,3 +55,4 @@ CATKIN_IGNORE
 /ros_workspace/log/
 /ros_workspace/src/practica1/data/
 dockerfiles/Dockerfile_novnc
+/ros_workspace/src/practica2/imagenes/

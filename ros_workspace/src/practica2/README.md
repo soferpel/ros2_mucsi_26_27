@@ -82,6 +82,46 @@ ros2 topic hz /usb_cam/image_raw
 
 ---
 
+## Punto 2 – Ingesta de imágenes
+
+El ejecutable `nodo_ingesta` se suscribe por defecto a `/usb_cam/image_raw`.
+Convierte cada mensaje `Image` a BGR mediante `cv_bridge`, compara una versión
+reducida a 32x24 en escala de grises y descarta las que tienen una diferencia
+media inferior a 5 niveles (escala 0-255) respecto a una imagen almacenada.
+Así evita contar cambios mínimos del sensor como imágenes distintas y guarda
+las primeras diez imágenes visualmente diferentes como PNG. El nodo finaliza
+al completar la ingesta.
+
+Inicia la cámara en una terminal:
+
+```bash
+ros2 launch practica2 camara.launch.py
+```
+
+En otra terminal, ejecuta el suscriptor:
+
+```bash
+ros2 run practica2 nodo_ingesta --ros-args   -p directorio_salida:=/home/laboratorio/ros_workspace/src/practica2/imagenes
+```
+
+El comando anterior guarda las imágenes dentro de `practica2/imagenes`. Si se
+omite el parámetro `directorio_salida`, se usa la carpeta `imagenes` relativa
+al directorio actual. El topic y el directorio se pueden cambiar mediante
+parámetros ROS:
+
+```bash
+ros2 run practica2 nodo_ingesta --ros-args \
+  -p topic_imagen:=/usb_cam/image_raw \
+  -p directorio_salida:=/ruta/a/imagenes
+```
+
+Cada ejecución agrega un prefijo temporal a los nombres de archivo para no
+sobrescribir imágenes guardadas en ejecuciones anteriores. Si se interrumpe
+antes de recibir diez imágenes distintas, el ejecutable informa de la cantidad
+almacenada y termina con error.
+
+---
+
 ## Punto 3 – Calibración de la cámara
 
 ### 1. Terminal 1:
