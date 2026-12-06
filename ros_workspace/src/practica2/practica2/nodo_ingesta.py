@@ -21,6 +21,9 @@ UMBRAL_DIFERENCIA_MEDIA: float = 5.0
 
 
 def _firma_visual(imagen: NDArray[np.uint8]) -> NDArray[np.uint8]:
+    """Crea una firma reducida en escala de grises."""
+    # El tamaño fijo permite comparar distintas resoluciones.
+    # La reducción requiere menos cálculos que usar todos los píxeles.
     imagen_reducida: NDArray[np.uint8] = cv2.resize(
         imagen,
         (ANCHO_FIRMA_IMAGEN, ALTO_FIRMA_IMAGEN),
@@ -33,6 +36,7 @@ def _imagen_repetida(
     firma_imagen: NDArray[np.uint8],
     firmas_almacenadas: list[NDArray[np.uint8]],
 ) -> bool:
+    """Indica si la firma se parece visualmente a alguna ya almacenada."""
     return any(
         float(cv2.absdiff(firma_imagen, firma_almacenada).mean())
         < UMBRAL_DIFERENCIA_MEDIA
@@ -47,7 +51,10 @@ class NodoIngesta(Node):
         """Inicializa el suscriptor y prepara el directorio de salida."""
         super().__init__('nodo_ingesta')
         self.declare_parameter('topic_imagen', TOPIC_IMAGEN_POR_DEFECTO)
-        self.declare_parameter('directorio_salida', DIRECTORIO_SALIDA_POR_DEFECTO)
+        self.declare_parameter(
+            'directorio_salida',
+            DIRECTORIO_SALIDA_POR_DEFECTO,
+        )
 
         topic_imagen: str = str(self.get_parameter('topic_imagen').value)
         directorio: str = str(self.get_parameter('directorio_salida').value)
@@ -75,7 +82,7 @@ class NodoIngesta(Node):
         return self.cantidad_almacenada >= CANTIDAD_IMAGENES
 
     def _callback_imagen(self, mensaje: Image) -> None:
-        """Convierte y almacena el mensaje si su contenido aún no se ha visto."""
+        """Procesa el mensaje y guarda la imagen si no es repetida."""
         if self.ingesta_completa:
             return
 
@@ -85,7 +92,9 @@ class NodoIngesta(Node):
                 desired_encoding='bgr8',
             )
         except CvBridgeError as error:
-            self.get_logger().error(f'No se pudo convertir la imagen recibida: {error}')
+            self.get_logger().error(
+                f'No se pudo convertir la imagen recibida: {error}'
+            )
             return
 
         firma_imagen: NDArray[np.uint8] = _firma_visual(imagen)
@@ -102,11 +111,15 @@ class NodoIngesta(Node):
         try:
             imagen_guardada: bool = cv2.imwrite(str(ruta_imagen), imagen)
         except cv2.error as error:
-            self.get_logger().error(f'No se pudo guardar {ruta_imagen}: {error}')
+            self.get_logger().error(
+                f'No se pudo guardar {ruta_imagen}: {error}'
+            )
             return
 
         if not imagen_guardada:
-            self.get_logger().error(f'OpenCV no pudo guardar la imagen en {ruta_imagen}.')
+            self.get_logger().error(
+                f'OpenCV no pudo guardar la imagen en {ruta_imagen}.'
+            )
             return
 
         self.firmas_almacenadas.append(firma_imagen)
