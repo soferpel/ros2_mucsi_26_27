@@ -153,7 +153,23 @@ cp /tmp/calib/ost.yaml ~/ros_workspace/src/practica2/config/calibracion_camara.y
 sed -i 's/camera_name: .*/camera_name: usb_cam/' ~/ros_workspace/src/practica2/config/calibracion_camara.yaml
 cat ~/ros_workspace/src/practica2/config/calibracion_camara.yaml
 ```
+## Punto 4 – Aplicación de la calibración
 
+### 1. Terminal 1:
+```bash
+source ~/ros_workspace/install/setup.bash
+ros2 launch practica2 camara.launch.py dispositivo:=/dev/video0    (CAMBIA DEPENDIENDO DE TU DISPOSITIVO)
+```
+
+### 2. Terminal 2:
+Comprobar que la cámara tiene calibración cargada (el campo `k` no debe ser todo ceros):
+```bash
+source ~/ros_workspace/install/setup.bash
+ros2 topic echo /usb_cam/camera_info --once
+ros2 run practica2 nodo_correccion_distorsion
+```
+
+La imagen corregida se ve en http://localhost:6081 en `/usb_cam/image_undistorted`
 ---
 
 ## Al terminar

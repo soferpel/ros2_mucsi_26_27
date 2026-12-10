@@ -28,7 +28,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'nodo_ingesta = practica2.nodo_ingesta:main'
+            'nodo_ingesta = practica2.nodo_ingesta:main',
+            'nodo_correccion_distorsion = practica2.nodo_correccion_distorsion:main',
         ],
     },
 )
