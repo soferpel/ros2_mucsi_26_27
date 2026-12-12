@@ -1,3 +1,5 @@
+"""Launch del publicador de imágenes de la cámara con el paquete usb_cam."""
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -26,6 +28,7 @@ def _crear_nodo_camara(
     formato_pixel: LaunchConfiguration,
     fotogramas_por_segundo: LaunchConfiguration,
 ) -> Node:
+    """Crea el nodo de usb_cam que publica las imágenes de la cámara."""
     ruta_calibracion = PathJoinSubstitution(
         [FindPackageShare(NOMBRE_PAQUETE), CARPETA_CONFIG, ARCHIVO_CALIBRACION]
     )
@@ -40,10 +43,12 @@ def _crear_nodo_camara(
                 "image_width": ANCHO_IMAGEN,
                 "image_height": ALTO_IMAGEN,
                 "pixel_format": formato_pixel,
+                # Los argumentos de launch llegan como texto; usb_cam espera un float.
                 "framerate": ParameterValue(fotogramas_por_segundo, value_type=float),
                 "io_method": METODO_LECTURA,
                 "camera_name": NOMBRE_CAMARA,
                 "camera_frame_id": NOMBRE_CAMARA,
+                # Carga la calibración del paquete para publicarla en camera_info.
                 "camera_info_url": [PREFIJO_URL_ARCHIVO, ruta_calibracion],
             }
         ],
@@ -56,6 +61,7 @@ def _crear_nodo_camara(
 
 
 def _crear_visor_imagen() -> Node:
+    """Crea el visor rqt_image_view que muestra las imágenes de la cámara."""
     return Node(
         package="rqt_image_view",
         executable="rqt_image_view",
@@ -66,6 +72,7 @@ def _crear_visor_imagen() -> Node:
 
 
 def generate_launch_description() -> LaunchDescription:
+    """Genera la descripción de lanzamiento de la cámara y el visor."""
     dispositivo = LaunchConfiguration("dispositivo")
     formato_pixel = LaunchConfiguration("formato_pixel")
     fotogramas_por_segundo = LaunchConfiguration("fps")
